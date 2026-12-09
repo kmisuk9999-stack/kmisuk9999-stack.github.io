@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>kmisuk9999-stack — small tools that run in your browser</title>
+<meta name="description" content="Free browser tools with no accounts and no uploads: SQL over local CSV files, photo metadata removal, PDF page tools, QR campaigns, invoices, ATS résumés, LLM cost maths, Korean freelance tax, video to GIF trimming, and a Korean year-end tax calculator." />
+<link rel="canonical" href="https://kmisuk9999-stack.github.io/" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Small tools that run in your browser" />
+<meta property="og:description" content="Ten free browser tools. No accounts, no uploads, no trackers. Plus guides and three paid workbooks." />
+<meta property="og:url" content="https://kmisuk9999-stack.github.io/" />
+<meta name="twitter:card" content="summary" />
+<style>
+  :root{
+    --bg:#0b0d11; --panel:#12161d; --line:#242a34; --text:#e8ecf1; --muted:#98a2b3; --accent:#7dd3a8; --accent-2:#8ab4ff;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f7f5f0; --panel:#ffffff; --line:#e4ded2; --text:#191b18; --muted:#5c5f57; --accent:#1f7a52; --accent-2:#2b5fb8; color-scheme: light; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:56px 20px 72px}
+  header p.kicker{color:var(--accent);font-size:13px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 10px}
+  h1{font-size:clamp(30px,4.4vw,44px);line-height:1.15;margin:0 0 14px;letter-spacing:-.02em}
+  .lede{color:var(--muted);max-width:44em;margin:0 0 34px;font-size:17px}
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+  a.card{
+    display:block;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:18px 18px 16px;transition:transform .12s ease,border-color .12s ease;
+  }
+  a.card:hover,a.card:focus{transform:translateY(-2px);border-color:var(--accent)}
+  a.card h2{font-size:16px;margin:0 0 6px;letter-spacing:-.01em}
+  a.card p{margin:0;color:var(--muted);font-size:14px}
+  a.card span.tag{display:inline-block;margin-top:10px;font-size:12px;color:var(--accent-2)}
+  h3.section{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:44px 0 14px;font-weight:600}
+  .links{display:flex;flex-wrap:wrap;gap:10px 22px;font-size:15px}
+  .links a{color:var(--accent-2);text-decoration:none;border-bottom:1px solid transparent}
+  .links a:hover{border-bottom-color:currentColor}
+  footer{margin-top:52px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:8px 18px}
+  footer a{color:inherit}
+  .note{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;color:var(--muted);font-size:14px;margin:0 0 30px}
+  .note strong{color:var(--text)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="kicker">kmisuk9999-stack</p>
+    <h1>Small tools that run in your browser.</h1>
+    <p class="lede">Every tool below does its work inside the tab: your files are never uploaded, there is no account to make, and nothing is tracked. Free to use, no sign-up.</p>
+  </header>
+
+  <p class="note"><strong>Why no accounts?</strong> A tool that never sees your file cannot leak it. That constraint is the design, not a missing feature.</p>
+
+  <h3 class="section">The tools</h3>
+  <div class="grid">
+    <a class="card" href="/kKk/"><h2>Sieve — SQL over local files</h2><p>Drop a CSV, TSV, JSON or NDJSON file and query it with real SQL: joins, aggregates, charts, profiles, clean exports.</p><span class="tag">Data</span></a>
+    <a class="card" href="/kKk/scrub/"><h2>Scrub — photo metadata</h2><p>Strip GPS, camera and timestamp data from photos before you post them. See exactly what was removed.</p><span class="tag">Privacy</span></a>
+    <a class="card" href="/kKk/pdf/"><h2>PDF pages</h2><p>Merge, split, rotate and reorder pages without sending the file to a server.</p><span class="tag">Documents</span></a>
+    <a class="card" href="/kKk/qr/"><h2>QR campaigns</h2><p>Build tracked QR codes with UTM parameters and export print-ready images.</p><span class="tag">Marketing</span></a>
+    <a class="card" href="/kKk/invoice/"><h2>Invoices</h2><p>Fill a clean invoice, watch the totals add up and print it to PDF from the tab.</p><span class="tag">Business</span></a>
+    <a class="card" href="/kKk/resume/"><h2>ATS résumé</h2><p>Check a résumé against applicant-tracking rules and export a machine-readable version.</p><span class="tag">Careers</span></a>
+    <a class="card" href="/kKk/ai-cost/"><h2>LLM cost maths</h2><p>Work out what a prompt, a batch or a month of API calls actually costs across models.</p><span class="tag">Engineering</span></a>
+    <a class="card" href="/kKk/netto/"><h2>Netto — Korean freelance tax</h2><p>3.3% withholding, VAT, health insurance and the May filing, calculated for 2026.</p><span class="tag">Finance (KR)</span></a>
+    <a class="card" href="/kKk/rushes/"><h2>Rushes — video to GIF</h2><p>Trim a clip and export a looping WebM or GIF at the size a chat app accepts.</p><span class="tag">Media</span></a>
+    <a class="card" href="/kKk/apps/settle/"><h2>Settle — year-end tax (KR)</h2><p>What to do before 31 December to change what you get back, with the 2026 rules and limits.</p><span class="tag">Finance (KR)</span></a>
+  </div>
+
+  <h3 class="section">More from this site</h3>
+  <div class="links">
+    <a href="/kKk/hub/">All tools &amp; guides</a>
+    <a href="/kKk/blog/">Blog</a>
+    <a href="/kKk/store/">Workbooks</a>
+    <a href="/kKk/extensions/">Browser extensions</a>
+    <a href="/kKk/sitemap.xml">Sitemap</a>
+  </div>
+
+  <footer>
+    <span>© 2026 kmisuk9999-stack</span>
+    <a href="/privacy.html">Privacy policy</a>
+    <a href="/kKk/">Sieve</a>
+    <a href="/kKk/hub/">Tools</a>
+  </footer>
+</main>
+</body>
+</html>
