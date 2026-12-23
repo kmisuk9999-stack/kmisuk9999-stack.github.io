@@ -221,7 +221,7 @@
     });
     attn.forEach(function (a) {
       var p = a.pass, st = a.stat, m = a.member, sub = '', ico = '';
-      if (a.type === 'expiring') { ico = '임박'; sub = '만료 <b>D-' + st.daysLeft + '</b> · ' + passRemainText(p, st).replace(/<\/?b>/g, ''); }
+      if (a.type === 'expiring') { ico = '임박'; sub = (p.kind === 'count' ? '만료 <b>D-' + st.daysLeft + '</b> · 잔여 <b>' + st.remaining + '/' + p.totalCount + '회</b>' : '만료 <b>D-' + st.daysLeft + '</b> · ' + HC.fmtDate(st.expiry) + '까지'); }
       else if (a.type === 'low') { ico = '적음'; sub = '잔여 <b>' + st.remaining + '회</b> · 만료 ' + HC.fmtDate(st.expiry); }
       else if (a.type === 'used_up') { ico = '소진'; sub = '잔여 0회 · 재등록 안내 대상'; }
       else if (a.type === 'expired') { ico = '만료'; sub = '기간 만료 · 잔여 <b>' + (st.remaining != null ? st.remaining + '회' : '–') + '</b> 남음'; }
@@ -473,7 +473,12 @@
       if (cand.length) ui.refundPass = cand[0].p.id; else return null;
     }
     var p = passById(ui.refundPass);
-    if (!p) return null;
+    if (!p || p.closed) {
+      var cand2 = refundCandidates();
+      if (!cand2.length) { ui.refundPass = null; return null; }
+      ui.refundPass = cand2[0].p.id; p = cand2[0].p;
+      ui.refundUsed = null; ui.refundDays = null; ui.refundStarted = null;
+    }
     var st = HC.passStat(p, ctx());
     var started = ui.refundStarted == null ? (HC.daysBetween(today(), p.start) <= 0) : !!ui.refundStarted;
     var input = { kind: p.kind, price: p.price, penaltyRate: (Number(state.settings.penaltyRate) || 10) / 100, reason: ui.refundReason, started: started };
@@ -1150,6 +1155,7 @@
     };
     state.refunds.push(rf);
     p.closed = true;
+    ui.refundPass = null; ui.refundUsed = null; ui.refundDays = null; ui.refundStarted = null; ui.refundReason = 'member';
     save(); closeModal(); render();
     toast(r.member.name + ' 환불 ' + HC.won(r.amount) + '을 기록하고 수강권을 종료했습니다.');
   }
