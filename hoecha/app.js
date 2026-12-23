@@ -1,4 +1,4 @@
-/* 회차지기 App — 화면, 모달, 인쇄 문서, 이벤트 */
+/* 회차지기 App: 화면, 모달, 인쇄 문서, 이벤트 */
 (function () {
   'use strict';
 
@@ -224,7 +224,7 @@
       if (a.type === 'expiring') { ico = '임박'; sub = '만료 <b>D-' + st.daysLeft + '</b> · ' + passRemainText(p, st).replace(/<\/?b>/g, ''); }
       else if (a.type === 'low') { ico = '적음'; sub = '잔여 <b>' + st.remaining + '회</b> · 만료 ' + HC.fmtDate(st.expiry); }
       else if (a.type === 'used_up') { ico = '소진'; sub = '잔여 0회 · 재등록 안내 대상'; }
-      else if (a.type === 'expired') { ico = '만료'; sub = '기간 만료 · 잔여 <b>' + (st.remaining != null ? st.remaining + '회' : '—') + '</b> 남음'; }
+      else if (a.type === 'expired') { ico = '만료'; sub = '기간 만료 · 잔여 <b>' + (st.remaining != null ? st.remaining + '회' : '–') + '</b> 남음'; }
       else if (a.type === 'unpaid') { ico = '미수'; sub = '<b>' + HC.won(st.unpaid) + '</b> 미수 · 결제 ' + HC.won(st.paid) + ' / ' + HC.won(p.price); }
       items += '<div class="attn-item" role="button" tabindex="0" data-act="open-member" data-id="' + esc(m.id) + '">' +
         '<div class="attn-ico ' + a.type + '">' + ico + '</div>' +
@@ -453,7 +453,7 @@
       (rows.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>날짜</th><th>회원</th><th>수강권</th><th>상태</th><th class="num">차감</th><th>메모</th><th></th></tr></thead><tbody>' +
         rows.map(function (s) {
           var p = passById(s.passId), m = memberById(s.memberId);
-          return '<tr><td class="nowrap num">' + HC.fmtDate(s.date, 'mdw') + '</td><td class="who">' + esc(m ? m.name : '—') + '</td><td>' + esc(p ? p.title : '—') + '</td>' +
+          return '<tr><td class="nowrap num">' + HC.fmtDate(s.date, 'mdw') + '</td><td class="who">' + esc(m ? m.name : '–') + '</td><td>' + esc(p ? p.title : '–') + '</td>' +
             '<td><span class="dot-st st-' + s.status + '">' + HC.sessionLabel(s.status) + '</span></td><td class="num">' + (s.deduct ? '-' + s.deduct : '0') + '</td><td class="memo">' + esc(s.memo || '') + '</td>' +
             '<td class="right"><button class="btn xs ghost" type="button" data-act="del-session" data-id="' + esc(s.id) + '" aria-label="이 기록 삭제">' + IC.trash + '</button></td></tr>';
         }).join('') + '</tbody></table></div>' : '<div class="empty" style="padding:22px 8px"><p>이 달에는 아직 출결 기록이 없어요.</p></div>') +
@@ -556,7 +556,7 @@
       (refs.length ? '<div class="card-body" style="padding-top:12px"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>환불일</th><th>회원</th><th>수강권</th><th>사유</th><th class="num">환급액</th><th></th></tr></thead><tbody>' +
         refs.map(function (rf) {
           var m = memberById(rf.memberId), p = passById(rf.passId);
-          return '<tr><td class="nowrap num">' + HC.fmtDate(rf.date) + '</td><td class="who">' + esc(m ? m.name : '—') + '</td><td>' + esc(p ? p.title : '—') + '</td><td>' + HC.reasonLabel(rf.reason) + '</td><td class="num"><b>' + HC.won(rf.amount) + '</b></td><td class="right"><button class="btn xs" type="button" data-act="print-refund-doc" data-id="' + esc(rf.id) + '">' + IC.print + ' 정산서</button></td></tr>';
+          return '<tr><td class="nowrap num">' + HC.fmtDate(rf.date) + '</td><td class="who">' + esc(m ? m.name : '–') + '</td><td>' + esc(p ? p.title : '–') + '</td><td>' + HC.reasonLabel(rf.reason) + '</td><td class="num"><b>' + HC.won(rf.amount) + '</b></td><td class="right"><button class="btn xs" type="button" data-act="print-refund-doc" data-id="' + esc(rf.id) + '">' + IC.print + ' 정산서</button></td></tr>';
         }).join('') + '</tbody></table></div></div>' : '<div class="empty" style="padding:22px 8px"><p>아직 처리한 환불이 없어요.</p></div>') +
       '</section>';
     return html;
@@ -619,14 +619,14 @@
     var t1 = '<table class="doc-table"><thead><tr><th>회원</th><th>수강권</th><th>구분</th><th class="num">차감/총</th><th class="num">잔여</th><th>만료</th><th class="num">결제금액</th><th class="num">미수</th><th>상태</th></tr></thead><tbody>';
     passes.forEach(function (x) {
       var p = x.p, st = x.st;
-      t1 += '<tr><td>' + esc(x.m.name) + '</td><td>' + esc(p.title) + '</td><td>' + HC.kindLabel(p.kind) + '</td><td class="num">' + (p.kind === 'count' ? st.used + '/' + p.totalCount : '—') + '</td><td class="num">' + (p.kind === 'count' ? st.remaining + '회' : Math.max(0, st.daysLeft) + '일') + '</td><td>' + HC.fmtDate(st.expiry) + '</td><td class="num">' + HC.num(p.price) + '</td><td class="num">' + (st.unpaid ? HC.num(st.unpaid) : '—') + '</td><td>' + HC.statusLabel(st.status) + '</td></tr>';
+      t1 += '<tr><td>' + esc(x.m.name) + '</td><td>' + esc(p.title) + '</td><td>' + HC.kindLabel(p.kind) + '</td><td class="num">' + (p.kind === 'count' ? st.used + '/' + p.totalCount : '–') + '</td><td class="num">' + (p.kind === 'count' ? st.remaining + '회' : Math.max(0, st.daysLeft) + '일') + '</td><td>' + HC.fmtDate(st.expiry) + '</td><td class="num">' + HC.num(p.price) + '</td><td class="num">' + (st.unpaid ? HC.num(st.unpaid) : '–') + '</td><td>' + HC.statusLabel(st.status) + '</td></tr>';
     });
     t1 += '</tbody></table>';
 
     var t2 = '<table class="doc-table"><thead><tr><th>회원</th><th class="num">출석</th><th class="num">노쇼</th><th class="num">당일취소</th><th class="num">사전취소</th><th class="num">휴강</th><th class="num">차감 회차</th></tr></thead><tbody>';
     Object.keys(byMember).forEach(function (k) {
       var m = memberById(k), b = byMember[k];
-      t2 += '<tr><td>' + esc(m ? m.name : '—') + '</td><td class="num">' + b.present + '</td><td class="num">' + b.noshow + '</td><td class="num">' + b.cancel_same + '</td><td class="num">' + b.cancel_before + '</td><td class="num">' + b.hold + '</td><td class="num"><b>' + b.deduct + '</b></td></tr>';
+      t2 += '<tr><td>' + esc(m ? m.name : '–') + '</td><td class="num">' + b.present + '</td><td class="num">' + b.noshow + '</td><td class="num">' + b.cancel_same + '</td><td class="num">' + b.cancel_before + '</td><td class="num">' + b.hold + '</td><td class="num"><b>' + b.deduct + '</b></td></tr>';
     });
     if (!Object.keys(byMember).length) t2 += '<tr><td colspan="7">이 달의 출결 기록이 없습니다.</td></tr>';
     t2 += '</tbody></table>';
@@ -634,7 +634,7 @@
     var t3 = '<table class="doc-table"><thead><tr><th>결제일</th><th>회원</th><th>수강권</th><th>수단</th><th class="num">금액</th></tr></thead><tbody>';
     payRows.forEach(function (x) {
       var m = memberById(x.memberId), p = passById(x.passId);
-      t3 += '<tr><td>' + HC.fmtDate(x.date) + '</td><td>' + esc(m ? m.name : '—') + '</td><td>' + esc(p ? p.title : '—') + '</td><td>' + HC.methodLabel(x.method) + '</td><td class="num">' + HC.num(x.amount) + '</td></tr>';
+      t3 += '<tr><td>' + HC.fmtDate(x.date) + '</td><td>' + esc(m ? m.name : '–') + '</td><td>' + esc(p ? p.title : '–') + '</td><td>' + HC.methodLabel(x.method) + '</td><td class="num">' + HC.num(x.amount) + '</td></tr>';
     });
     if (!payRows.length) t3 += '<tr><td colspan="5">이 달의 결제 기록이 없습니다.</td></tr>';
     t3 += '<tr class="total"><td colspan="4">결제 합계</td><td class="num">' + HC.num(ms.paymentsTotal) + '원</td></tr></tbody></table>';
@@ -644,7 +644,7 @@
       t4 = '<div class="doc-sec"><h3>환불 내역</h3><table class="doc-table"><thead><tr><th>환불일</th><th>회원</th><th>수강권</th><th>사유</th><th class="num">환급액</th></tr></thead><tbody>' +
         refRows.map(function (rf) {
           var m = memberById(rf.memberId), p = passById(rf.passId);
-          return '<tr><td>' + HC.fmtDate(rf.date) + '</td><td>' + esc(m ? m.name : '—') + '</td><td>' + esc(p ? p.title : '—') + '</td><td>' + HC.reasonLabel(rf.reason) + '</td><td class="num">' + HC.num(rf.amount) + '</td></tr>';
+          return '<tr><td>' + HC.fmtDate(rf.date) + '</td><td>' + esc(m ? m.name : '–') + '</td><td>' + esc(p ? p.title : '–') + '</td><td>' + HC.reasonLabel(rf.reason) + '</td><td class="num">' + HC.num(rf.amount) + '</td></tr>';
         }).join('') + '<tr class="total"><td colspan="4">환불 합계</td><td class="num">' + HC.num(ms.refundsTotal) + '원</td></tr></tbody></table></div>';
     }
 
@@ -672,7 +672,7 @@
     var list = openPassesOfMember(memberId, c);
     var rows = list.map(function (x) {
       var p = x.p, st = x.st;
-      return '<tr><td>' + esc(p.title) + '</td><td>' + HC.kindLabel(p.kind) + '</td><td class="num">' + (p.kind === 'count' ? st.remaining + ' / ' + p.totalCount + '회' : '—') + '</td><td>' + HC.fmtDate(st.expiry) + (st.daysLeft >= 0 ? ' (D-' + st.daysLeft + ')' : '') + '</td><td>' + HC.statusLabel(st.status) + '</td></tr>';
+      return '<tr><td>' + esc(p.title) + '</td><td>' + HC.kindLabel(p.kind) + '</td><td class="num">' + (p.kind === 'count' ? st.remaining + ' / ' + p.totalCount + '회' : '–') + '</td><td>' + HC.fmtDate(st.expiry) + (st.daysLeft >= 0 ? ' (D-' + st.daysLeft + ')' : '') + '</td><td>' + HC.statusLabel(st.status) + '</td></tr>';
     }).join('');
     return '<div class="doc">' + docHead('수강권 잔여 안내', '발행 ' + HC.fmtStamp()) +
       '<div class="doc-hero"><div><div style="font-size:11px;color:#555">수신</div><div style="font-size:20px;font-weight:800;margin-top:2px">' + esc(m.name) + '님</div><div style="font-size:10.5px;color:#555;margin-top:3px">' + esc(m.phone || '') + '</div></div>' +
@@ -693,7 +693,7 @@
     var rows = ms.sessions.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     var body = rows.map(function (s) {
       var m = memberById(s.memberId), p = passById(s.passId);
-      return '<tr><td>' + HC.fmtDate(s.date) + ' (' + HC.weekday(s.date) + ')</td><td>' + esc(m ? m.name : '—') + '</td><td>' + esc(p ? p.title : '—') + '</td><td>' + HC.sessionLabel(s.status) + '</td><td class="num">' + (s.deduct ? '-' + s.deduct : '0') + '</td><td>' + esc(s.memo || '') + '</td></tr>';
+      return '<tr><td>' + HC.fmtDate(s.date) + ' (' + HC.weekday(s.date) + ')</td><td>' + esc(m ? m.name : '–') + '</td><td>' + esc(p ? p.title : '–') + '</td><td>' + HC.sessionLabel(s.status) + '</td><td class="num">' + (s.deduct ? '-' + s.deduct : '0') + '</td><td>' + esc(s.memo || '') + '</td></tr>';
     }).join('');
     return '<div class="doc">' + docHead('출석 기록부', '기준월 ' + HC.monthLabel(ym) + ' · 발행 ' + HC.fmtStamp()) +
       '<div class="doc-kpis"><div class="doc-kpi"><span>출석</span><b>' + ms.cnt.present + '회</b></div><div class="doc-kpi"><span>노쇼</span><b>' + ms.cnt.noshow + '건</b></div><div class="doc-kpi"><span>당일·사전취소</span><b>' + (ms.cnt.cancel_same + ms.cnt.cancel_before) + '건</b></div><div class="doc-kpi"><span>차감 회차</span><b>' + ms.deductTotal + '회</b></div></div>' +
@@ -710,19 +710,19 @@
     var formula = isCount ? HC.num(rf.price) + ' × ' + rf.usedCount + ' ÷ ' + rf.totalCount : HC.num(rf.price) + ' × ' + rf.elapsedDays + ' ÷ ' + rf.totalDays;
     return '<div class="doc">' + docHead('환불 정산 확인서', '환불일 ' + HC.fmtDate(rf.date) + ' · 발행 ' + HC.fmtStamp()) +
       '<div class="doc-sec"><h3>회원과 수강권</h3><table class="doc-ledger">' +
-      '<tr><td>회원</td><td>' + esc(m ? m.name : '—') + ' (' + esc(m && m.phone ? m.phone : '연락처 없음') + ')</td></tr>' +
-      '<tr><td>수강권</td><td>' + esc(p ? p.title : '—') + ' · ' + (isCount ? '횟수제' : '기간제') + '</td></tr>' +
-      '<tr><td>시작일</td><td>' + (p ? HC.fmtDate(p.start) : '—') + '</td></tr>' +
+      '<tr><td>회원</td><td>' + esc(m ? m.name : '–') + ' (' + esc(m && m.phone ? m.phone : '연락처 없음') + ')</td></tr>' +
+      '<tr><td>수강권</td><td>' + esc(p ? p.title : '–') + ' · ' + (isCount ? '횟수제' : '기간제') + '</td></tr>' +
+      '<tr><td>시작일</td><td>' + (p ? HC.fmtDate(p.start) : '–') + '</td></tr>' +
       '<tr><td>해지 사유</td><td>' + HC.reasonLabel(rf.reason) + (rf.started ? ' · 이용 시작 후' : ' · 이용 시작 전') + '</td></tr>' +
       '<tr><td>이용 내역</td><td>' + usedTxt + '</td></tr>' +
       '</table></div>' +
       '<div class="doc-sec"><h3>정산 내역</h3><table class="doc-table"><thead><tr><th>항목</th><th>산식</th><th class="num">금액</th></tr></thead><tbody>' +
-      '<tr><td>이용료 (실제 결제금액)</td><td>—</td><td class="num">' + HC.num(rf.price) + '원</td></tr>' +
+      '<tr><td>이용료 (실제 결제금액)</td><td>단건 결제</td><td class="num">' + HC.num(rf.price) + '원</td></tr>' +
       (rf.reason !== 'misdescribed'
         ? (rf.started ? '<tr><td>이용 대금 (공제)</td><td>' + formula + '</td><td class="num">− ' + HC.num(rf.usedPortion) + '원</td></tr>' : '') +
           (rf.reason === 'studio' ? '<tr><td>위약금 (' + pr + '%)</td><td>이용료 × ' + pr + '%</td><td class="num">+ ' + HC.num(rf.penalty) + '원</td></tr>' : '<tr><td>위약금 (' + pr + '%)</td><td>이용료 × ' + pr + '%</td><td class="num">− ' + HC.num(rf.penalty) + '원</td></tr>')
         : '<tr><td colspan="2">계약·광고 내용이 실제와 달라 이용료 전액 환급</td><td class="num">0원</td></tr>') +
-      '<tr class="total"><td>환급액</td><td>—</td><td class="num">' + HC.num(rf.amount) + '원</td></tr></tbody></table></div>' +
+      '<tr class="total"><td>환급액</td><td>이용료 − 이용 대금 ± 위약금</td><td class="num">' + HC.num(rf.amount) + '원</td></tr></tbody></table></div>' +
       '<p class="doc-note">· 이 계산은 공정거래위원회 「요가·필라테스 표준약관」(제10083호, 2026. 7. 16. 제정)의 환급 기준에 따른 것입니다. 이용료는 할인 전 정가가 아니라 실제 결제금액이며, 위약금은 이용료의 10분의 1입니다.<br/>· 「소비자분쟁해결기준」(공정거래위원회 고시 제2025-14호) 체육시설업 기준도 같은 계산식을 씁니다.<br/>· 개별 계약서에 다르게 정한 내용이나 당사자 합의가 있으면 그 내용이 우선합니다.<br/>· 환불 수단: ' + HC.methodLabel(rf.method || 'bank') + (rf.memo ? ' · 메모: ' + esc(rf.memo) : '') + '</p>' +
       '<p style="font-size:11px;margin-top:12px">위와 같이 정산하였음을 확인합니다.</p>' +
       '<div class="doc-sign"><div>회원 (서명 또는 날짜)</div><div>사업자 ' + esc(state.studio.name || '') + ' (서명)</div></div>' +
@@ -1104,7 +1104,7 @@
     if (list.length) {
       list.forEach(function (x) {
         var p = x.p, st = x.st;
-        lines.push('· ' + p.title + ' — ' + (p.kind === 'count' ? '잔여 ' + st.remaining + '/' + p.totalCount + '회' : '남은 기간 ' + Math.max(0, st.daysLeft) + '일') + ' · 만료 ' + HC.fmtDate(st.expiry) + (st.status === 'expiring' ? ' (만료 임박)' : ''));
+        lines.push('· ' + p.title + ': ' + (p.kind === 'count' ? '잔여 ' + st.remaining + '/' + p.totalCount + '회' : '남은 기간 ' + Math.max(0, st.daysLeft) + '일') + ' · 만료 ' + HC.fmtDate(st.expiry) + (st.status === 'expiring' ? ' (만료 임박)' : ''));
       });
       lines.push('', '남은 횟수와 만료일을 안내드립니다. 연장·재등록이 필요하시면 편하게 연락 주세요.');
     } else {
@@ -1205,10 +1205,10 @@
     if (onb.step === 1) {
       body = '<div class="onb-top"><small>HOECHA · LOCAL LEDGER</small><h2>수강권·출결·환불·정산을<br/>한 장부로, 브라우저 안에서.</h2><p>필라테스·PT·요가 1인 강사와 소형 스튜디오를 위한 장부입니다. 회원 이름과 건강 메모는 서버로 보내지 않고 이 브라우저에만 저장됩니다.</p></div>' +
         '<div class="onb-body"><div class="onb-feats">' +
-        '<div class="onb-feat"><i>1</i><span><b>수강권 잔여·만료·미수금 자동 계산</b> — 횟수제·기간제, 홀딩, 노쇼 차감까지.</span></div>' +
-        '<div class="onb-feat"><i>2</i><span><b>공정위 요가·필라테스 표준약관 기준 환불 정산</b> — 실결제금액·위약금 10% 산식과 인쇄용 정산서.</span></div>' +
-        '<div class="onb-feat"><i>3</i><span><b>월 정산 리포트·안내문 A4 인쇄</b> — PDF 저장, JSON 백업·복원.</span></div>' +
-        '<div class="onb-feat"><i>4</i><span><b>회원가입 없음 · 서버 전송 0</b> — 인터넷이 끊겨도 기록은 내 컴퓨터에.</span></div>' +
+        '<div class="onb-feat"><i>1</i><span><b>수강권 잔여·만료·미수금 자동 계산</b><br/>횟수제·기간제, 홀딩, 노쇼 차감까지.</span></div>' +
+        '<div class="onb-feat"><i>2</i><span><b>공정위 요가·필라테스 표준약관 기준 환불 정산</b><br/>실결제금액·위약금 10% 산식과 인쇄용 정산서.</span></div>' +
+        '<div class="onb-feat"><i>3</i><span><b>월 정산 리포트·안내문 A4 인쇄</b><br/>PDF 저장, JSON 백업·복원.</span></div>' +
+        '<div class="onb-feat"><i>4</i><span><b>회원가입 없음 · 서버 전송 0</b><br/>인터넷이 끊겨도 기록은 내 컴퓨터에.</span></div>' +
         '</div><div class="onb-foot"><div class="onb-dots"><i class="on"></i><i></i><i></i></div><button class="btn primary" type="button" id="onb-next">시작하기</button></div></div>';
     } else if (onb.step === 2) {
       body = '<div class="onb-top"><small>1 / 2 · 스튜디오 정보</small><h2>문서에 들어갈 이름을<br/>알려 주세요.</h2><p>인쇄 문서 머리글과 회원 안내문에 쓰입니다. 나중에 [백업·설정]에서 바꿀 수 있어요.</p></div>' +
