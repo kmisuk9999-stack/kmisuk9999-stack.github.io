@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /test/
+
+Sitemap: https://kmisuk9999-stack.github.io/hoecha/sitemap.xml

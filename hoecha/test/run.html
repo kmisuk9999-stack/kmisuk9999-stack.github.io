@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>회차지기 — 계산 로직 검산</title>
+<meta name="robots" content="noindex" />
+<style>
+  body { margin: 0; padding: 26px 18px 70px; font: 13.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #f4f5f0; color: #16211d; }
+  h1 { font-size: 19px; font-family: ui-sans-serif, system-ui, "Apple SD Gothic Neo", sans-serif; letter-spacing: -0.02em; }
+  .sum { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 15px; padding: 12px 16px; border-radius: 10px; background: #fff; border: 1px solid #dbe2db; display: inline-block; margin: 4px 0 14px; }
+  .sum b { font-size: 20px; }
+  .ok { color: #17604a; } .bad { color: #a8362c; font-weight: 700; }
+  table { border-collapse: collapse; width: 100%; max-width: 1080px; background: #fff; }
+  td { padding: 4px 10px 4px 0; vertical-align: top; border-bottom: 1px solid #e8ede7; }
+  td.n { width: 38px; color: #6c7b74; text-align: right; }
+  td.r { width: 50px; }
+  td.got { max-width: 380px; overflow-wrap: anywhere; }
+  td.want { color: #5c6a63; max-width: 300px; overflow-wrap: anywhere; }
+  tr.grp td { padding-top: 16px; font-weight: 700; font-family: ui-sans-serif, system-ui, sans-serif; border-bottom: 0; background: #f4f5f0; }
+  a { color: #17604a; }
+</style>
+</head>
+<body>
+<h1>회차지기 — 계산 로직 검산</h1>
+<div class="sum" id="summary">running…</div>
+<p><a href="../">← 장부로 돌아가기</a></p>
+<table id="out"><tbody></tbody></table>
+<script src="../core.js"></script>
+<script src="../sample.js"></script>
+<script>
+(function () {
+  var HC = window.HoechaCore;
+  var rows = [], total = 0, passed = 0;
+
+  function section(name) { rows.push({ grp: name }); }
+  function eq(name, got, want) {
+    total++;
+    var ok = JSON.stringify(got) === JSON.stringify(want) ||
+      (typeof got === 'number' && typeof want === 'number' && Math.abs(got - want) < 1e-6);
+    if (ok) passed++;
+    rows.push({ n: total, name: name, got: got, want: want, ok: ok });
+  }
+  function ok(name, cond, detail) { eq(name + (detail ? ' [' + detail + ']' : ''), !!cond, true); }
+
+  var T = '2026-12-24';
+  function mkPass(o) {
+    return Object.assign({ id: 'p', memberId: 'm', kind: 'count', title: 't', totalCount: 10, price: 550000, start: '2026-11-01', end: '2027-02-01', holdDays: 0, closed: false }, o);
+  }
+
+  /* ---------- 날짜 ---------- */
+  section('날짜 유틸');
+  eq('daysBetween', HC.daysBetween('2026-12-01', '2026-12-24'), 23);
+  eq('addDays 크로스', HC.addDays('2026-12-30', 3), '2027-01-02');
+  eq('addMonths 말일 보정', HC.addMonths('2026-01-31', 1), '2026-02-28');
+  eq('prevMonth 1월→12월', HC.prevMonth('2027-01'), '2026-12');
+  eq('nextMonth 12월→1월', HC.nextMonth('2026-12'), '2027-01');
+  eq('weekday 2026-12-24', HC.weekday('2026-12-24'), '목');
+  eq('monthLabel', HC.monthLabel('2026-12'), '2026년 12월');
+  eq('lastMonths 6개', HC.lastMonths('2026-12-24', 6), ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
+
+  /* ---------- 수강권 상태 ---------- */
+  section('수강권 상태 계산');
+  var pCount = mkPass({});
+  var ctx0 = { today: T, settings: HC.emptyState().settings, sessions: [], payments: [] };
+  var st0 = HC.passStat(pCount, ctx0);
+  eq('출결 없음 → remaining=10', st0.remaining, 10);
+  eq('출결 없음 → status=active', st0.status, 'active');
+  eq('회당 단가 550,000/10', st0.perSession, 55000);
+  eq('선수금 = 잔여×회당', st0.liability, 550000);
+  eq('만료까지 일수 (2027-02-01)', st0.daysLeft, HC.daysBetween(T, '2027-02-01'));
+
+  var pExp = mkPass({ id: 'pe', end: '2027-01-03' });
+  eq('만료 10일 전 → expiring', HC.passStat(pExp, ctx0).status, 'expiring');
+  var pLow = mkPass({ id: 'pl', totalCount: 10 });
+  var lowSessions = []; for (var li = 0; li < 8; li++) lowSessions.push({ passId: 'pl', status: 'present', deduct: 1, date: '2026-12-0' + ((li % 9) + 1) });
+  var ctxLow = { today: T, settings: HC.emptyState().settings, sessions: lowSessions, payments: [] };
+  var stLow = HC.passStat(pLow, ctxLow);
+  eq('8회 사용 → remaining=2', stLow.remaining, 2);
+  eq('잔여 2회 → low', stLow.status, 'low');
+  eq('low 선수금 = 2×55,000', stLow.liability, 110000);
+  var ctxUp = { today: T, settings: HC.emptyState().settings, sessions: [], payments: [] };
+  eq('시작일 전 → upcoming', HC.passStat(mkPass({ start: '2026-12-28', end: '2027-03-28' }), ctxUp).status, 'upcoming');
+  eq('남은 0회 → used_up', HC.passStat(mkPass({ id: 'pu', totalCount: 1 }), { today: T, settings: HC.emptyState().settings, sessions: [{ passId: 'pu', deduct: 1, status: 'present' }], payments: [] }).status, 'used_up');
+  eq('기간 지남 → expired', HC.passStat(mkPass({ id: 'px', end: '2026-12-01' }), ctxUp).status, 'expired');
+  eq('종료(closed)', HC.passStat(mkPass({ closed: true }), ctxUp).status, 'closed');
+  eq('종료 수강권 선수금 0', HC.passStat(mkPass({ closed: true }), ctxUp).liability, 0);
+
+  /* 기간제 */
+  var pPeriod = mkPass({ id: 'pp', kind: 'period', totalCount: null, start: '2026-10-05', end: '2027-01-05' });
+  var stP = HC.passStat(pPeriod, ctxUp);
+  eq('기간제 contractDays', stP.contractDays, HC.daysBetween('2026-10-05', '2027-01-05') + 1);
+  eq('기간제 elapsed (시작 당일 0)', HC.passElapsedDays(mkPass({ start: '2026-12-24', end: '2027-03-24' }), T), 0);
+  eq('기간제 elapsed (10일 경과)', HC.passElapsedDays(mkPass({ start: '2026-12-14', end: '2027-03-14' }), T), 10);
+  ok('기간제 선수금 > 0 < price', stP.liability > 0 && stP.liability < 550000, String(stP.liability));
+
+  /* 홀딩 */
+  var pHold = mkPass({ id: 'ph', holdDays: 14, end: '2026-12-31' });
+  eq('홀딩이 만료일을 미룬다', HC.passExpiry(pHold), '2027-01-14');
+  eq('홀딩 반영 contractDays', HC.passContractDays(pHold), HC.daysBetween('2026-11-01', '2026-12-31') + 1 + 14);
+
+  /* 차감 규칙 */
+  section('출결 차감 규칙');
+  var S = HC.emptyState().settings;
+  eq('출석(횟수제) 1회', HC.sessionDeduct('present', pCount, S), 1);
+  eq('노쇼 기본 1회', HC.sessionDeduct('noshow', pCount, S), 1);
+  eq('당일취소 기본 1회', HC.sessionDeduct('cancel_same', pCount, S), 1);
+  eq('사전취소 0회', HC.sessionDeduct('cancel_before', pCount, S), 0);
+  eq('휴강 0회', HC.sessionDeduct('hold', pCount, S), 0);
+  eq('기간제 출석 0회', HC.sessionDeduct('present', pPeriod, S), 0);
+  eq('노쇼 차감 설정 변경', HC.sessionDeduct('noshow', pCount, Object.assign({}, S, { deductNoshow: 0 })), 0);
+
+  /* ---------- 환불 (표준약관) ---------- */
+  section('환불 계산 — 요가·필라테스 표준약관');
+  var r1 = HC.calcRefund({ kind: 'count', price: 1200000, totalCount: 30, usedCount: 10, reason: 'member', started: true, penaltyRate: 0.10 });
+  eq('예시1: 120만·30회·10회 → 이용대금 40만', r1.usedPortion, 400000);
+  eq('예시1: 위약금 12만', r1.penalty, 120000);
+  eq('예시1: 환급 68만', r1.amount, 680000);
+  var r2 = HC.calcRefund({ kind: 'count', price: 1500000, totalCount: 30, usedCount: 12, reason: 'member', started: true });
+  eq('예시2: 150만·30회·12회 → 환급 75만', r2.amount, 750000);
+  var r3 = HC.calcRefund({ kind: 'count', price: 1500000, totalCount: 30, usedCount: 0, reason: 'member', started: false });
+  eq('이용 전 회원 사정 → 135만', r3.amount, 1350000);
+  var r4 = HC.calcRefund({ kind: 'count', price: 1500000, totalCount: 30, usedCount: 12, reason: 'studio', started: true });
+  eq('업체 사정 → 90만 + 15만 = 105만', r4.amount, 1050000);
+  eq('계약·광고와 다름 → 전액', HC.calcRefund({ kind: 'count', price: 1500000, totalCount: 30, usedCount: 29, reason: 'misdescribed', started: true }).amount, 1500000);
+  var r5 = HC.calcRefund({ kind: 'period', price: 600000, totalDays: 365, elapsedDays: 90, reason: 'member', started: true });
+  eq('기간제 60만·365일·90일 → 이용대금 147,945', r5.usedPortion, 147945);
+  eq('기간제 60만·365일·90일 → 환급 392,055', r5.amount, 392055);
+  eq('필라테스 60회 734,000 · 39회 → 734,000−477,100−73,400 = 183,500', HC.calcRefund({ kind: 'count', price: 734000, totalCount: 60, usedCount: 39, reason: 'member', started: true }).amount, 183500);
+  eq('류지안 사례 55만·10회·3회 → 330,000', HC.calcRefund({ kind: 'count', price: 550000, totalCount: 10, usedCount: 3, reason: 'member', started: true }).amount, 330000);
+  eq('환급액 0원 아래로 안 내려감', HC.calcRefund({ kind: 'count', price: 100000, totalCount: 10, usedCount: 10, reason: 'member', started: true }).amount, 0);
+  eq('이용 횟수 초과 입력은 총 횟수로 제한', HC.calcRefund({ kind: 'count', price: 550000, totalCount: 10, usedCount: 99, reason: 'member', started: true }).usedPortion, 550000);
+  eq('위약금율 0% 허용', HC.calcRefund({ kind: 'count', price: 550000, totalCount: 10, usedCount: 5, reason: 'member', started: true, penaltyRate: 0 }).amount, 275000);
+  eq('위약금율 20% 설정', HC.calcRefund({ kind: 'count', price: 550000, totalCount: 10, usedCount: 5, reason: 'member', started: true, penaltyRate: 0.2 }).amount, 165000);
+  eq('시작 전 업체 사정 → 이용료+위약금', HC.calcRefund({ kind: 'count', price: 550000, totalCount: 10, usedCount: 0, reason: 'studio', started: false }).amount, 605000);
+
+  /* ---------- 샘플 자료 ---------- */
+  section('샘플 자료 일관성');
+  var s = window.HoechaSample.build(T);
+  eq('회원 12명', s.members.length, 12);
+  eq('수강권 18개', s.passes.length, 18);
+  ok('결제 기록 있음', s.payments.length >= 18, String(s.payments.length));
+  ok('출결 기록 있음', s.sessions.length > 80, String(s.sessions.length));
+  ok('환불 기록 1건', s.refunds.length === 1 && s.refunds[0].amount === 330000, String(s.refunds[0] && s.refunds[0].amount));
+  var cc = { today: T, settings: s.settings, sessions: s.sessions, payments: s.payments };
+  function stat(id) { return HC.passStat(s.passes.filter(function (x) { return x.id === id; })[0], cc); }
+  eq('p1 잔여 6회 / active', [stat('p1').remaining, stat('p1').status], [6, 'active']);
+  eq('p2 잔여 3회 / active', [stat('p2').remaining, stat('p2').status], [3, 'active']);
+  eq('p3 소진', stat('p3').status, 'used_up');
+  eq('p4 잔여 2 / 미수 170,000 / low', [stat('p4').remaining, stat('p4').unpaid, stat('p4').status], [2, 170000, 'low']);
+  eq('p5 잔여 4', stat('p5').remaining, 4);
+  eq('p6 만료 임박 D-5', [stat('p6').status, stat('p6').daysLeft, stat('p6').remaining], ['expiring', 5, 2]);
+  eq('p7 기간제 만료 임박 D-10', [stat('p7').status, stat('p7').daysLeft], ['expiring', 10]);
+  eq('p8 홀딩 14일 반영', [stat('p8').remaining, stat('p8').daysLeft], [6, 54]);
+  eq('p9 기간 만료 잔여 4', [stat('p9').status, stat('p9').remaining], ['expired', 4]);
+  eq('p10 잔여 7', stat('p10').remaining, 7);
+  eq('p11 잔여 8', stat('p11').remaining, 8);
+  eq('p12 잔여 1 / low', [stat('p12').remaining, stat('p12').status], [1, 'low']);
+  eq('p13 종료', stat('p13').status, 'closed');
+  eq('p14 시작 전', stat('p14').status, 'upcoming');
+  eq('p15 잔여 10 / active', [stat('p15').remaining, stat('p15').status], [10, 'active']);
+  eq('p16 소진', stat('p16').status, 'used_up');
+  eq('p17 잔여 7', stat('p17').remaining, 7);
+  eq('p18 잔여 5', stat('p18').remaining, 5);
+  eq('노쇼 1건 (p4)', s.sessions.filter(function (x) { return x.passId === 'p4' && x.status === 'noshow'; }).length, 1);
+  eq('p4 총 차감 8', HC.passUsed(s.passes.filter(function (x) { return x.id === 'p4'; })[0], s.sessions), 8);
+  eq('p7 기간제 세션 차감 0', HC.passUsed(s.passes.filter(function (x) { return x.id === 'p7'; })[0], s.sessions), 0);
+  ok('모든 세션 날짜 <= T', s.sessions.every(function (x) { return x.date <= T; }), '');
+  ok('모든 세션 날짜 >= 수강권 시작일', s.sessions.every(function (x) { var p = s.passes.filter(function (y) { return y.id === x.passId; })[0]; return p && x.date >= p.start && x.date <= p.end; }), '');
+  ok('모든 결제 passId 유효', s.payments.every(function (x) { return !!s.passes.filter(function (y) { return y.id === x.passId; })[0]; }), '');
+  eq('p1 결제 2건 합 1,000,000', HC.passPaid(s.passes.filter(function (x) { return x.id === 'p1'; })[0], s.payments), 1000000);
+
+  section('대시보드 집계');
+  var ov = HC.overview(s, T);
+  ok('이번 달 결제 > 0', ov.monthlyPayments > 0, String(ov.monthlyPayments));
+  ok('선수금 > 0', ov.liability > 0, String(ov.liability));
+  eq('미수금 = 170,000', ov.unpaid, 170000);
+  var types = {}; ov.attention.forEach(function (a) { types[a.type] = (types[a.type] || 0) + 1; });
+  ok('챙길 회원: expiring 있음', types.expiring >= 2, JSON.stringify(types));
+  ok('챙길 회원: low 있음', types.low >= 2, JSON.stringify(types));
+  ok('챙길 회원: used_up 있음', types.used_up >= 2, JSON.stringify(types));
+  ok('챙길 회원: expired 있음', types.expired === 1, JSON.stringify(types));
+  ok('챙길 회원: unpaid 있음', types.unpaid === 1, JSON.stringify(types));
+  eq('휴면 회원 1명 (조은우)', ov.dormant.map(function (x) { return x.member.name; }), ['조은우']);
+  ok('월별 6개 구간', ov.months.length === 6 && ov.months[5].ym === '2026-12', '');
+  var ms = HC.monthSummary(s, '2026-12', T);
+  ok('12월 결제 합 = 결제 records 합', ms.paymentsTotal === s.payments.filter(function (x) { return x.date.slice(0, 7) === '2026-12'; }).reduce(function (a, x) { return a + x.amount; }, 0), String(ms.paymentsTotal));
+  ok('12월 출결 기록 있음', ms.sessions.length > 0 && ms.sessionCount === ms.sessions.length, String(ms.sessionCount));
+  ok('차감 회차 = 세션 deduct 합', ms.deductTotal === ms.sessions.reduce(function (a, x) { return a + (x.deduct || 0); }, 0), String(ms.deductTotal));
+
+  /* 환불 미리채우기 */
+  var p4 = s.passes.filter(function (x) { return x.id === 'p4'; })[0];
+  var rr = HC.refundFromPass(p4, cc, { reason: 'member' });
+  eq('p4 환불: 55만·10회·8회 → 이용대금 440,000', rr.usedPortion, 440000);
+  eq('p4 환불: 환급 55,000', rr.amount, 55000);
+
+  /* ---------- 라이선스 ---------- */
+  section('라이선스 키');
+  var k = HC._makeKey();
+  ok('생성 키 형식 HOECHA-…', /^HOECHA-[0-9A-F]{8}-[0-9A-F]{16}$/.test(k), k);
+  var v = HC.verifyLicense(k);
+  ok('생성 키 검증 통과', v.ok === true && v.tier === 'pro', JSON.stringify(v));
+  ok('소문자·공백 허용', HC.verifyLicense(' ' + k.toLowerCase() + ' ').ok === true, '');
+  var bad = k.slice(0, -1) + (k.slice(-1) === 'A' ? 'B' : 'A');
+  eq('한 글자 변조 → 실패', HC.verifyLicense(bad).ok, false);
+  eq('빈 키 → 실패', HC.verifyLicense('').reason, 'empty');
+  eq('형식 오류 → 실패', HC.verifyLicense('HOECHA-1234-5678').reason, 'format');
+  eq('앞부분 변조 → 서명 실패', HC.verifyLicense('HOECHA-01000000-' + k.split('-')[2]).ok, false);
+  ok('파이썬 생성기 키와 호환', HC.verifyLicense('HOECHA-01012D31-DBBC67BD2E98ABF4').ok === true, '');
+  ok('파이썬 생성기 키2와 호환', HC.verifyLicense('HOECHA-01014423-F64B14AB4C768AB1').ok === true, '');
+
+  /* ---------- CSV ---------- */
+  section('CSV·기타');
+  eq('CSV 쉼표·따옴표 이스케이프', HC.toCSV([['a,b', 'c"d', 'e']]).replace('\ufeff', ''), '"a,b","c""d",e');
+  eq('parseNum "1,234,000원"', HC.parseNum('1,234,000원'), 1234000);
+  eq('num 1234567', HC.num(1234567), '1,234,567');
+  eq('LIMITS 무료 한도', [HC.LIMITS.members, HC.LIMITS.passes, HC.LIMITS.sessions], [3, 3, 20]);
+  eq('normalize 빈 데이터 보정', HC.normalize({ members: [{ id: 'x' }] }).passes.length, 0);
+
+  /* ---------- 출력 ---------- */
+  var tb = document.querySelector('#out tbody');
+  var html = '';
+  rows.forEach(function (r) {
+    if (r.grp) { html += '<tr class="grp"><td colspan="5">' + r.grp + '</td></tr>'; return; }
+    html += '<tr><td class="n">' + r.n + '</td><td class="r ' + (r.ok ? 'ok' : 'bad') + '">' + (r.ok ? 'OK' : 'FAIL') + '</td><td>' + r.name + '</td><td class="got">' + (r.ok ? '' : 'got: ' + JSON.stringify(r.got)) + '</td><td class="want">' + (r.ok ? '' : 'want: ' + JSON.stringify(r.want)) + '</td></tr>';
+  });
+  tb.innerHTML = html;
+  var sum = document.getElementById('summary');
+  sum.innerHTML = '<b class="' + (passed === total ? 'ok' : 'bad') + '">' + passed + ' / ' + total + '</b> 통과' + (passed === total ? ' — 전부 통과' : ' — 실패 ' + (total - passed) + '건');
+  window.__testResult = { passed: passed, total: total, fails: rows.filter(function (r) { return r.grp === undefined && !r.ok; }) };
+})();
+</script>
+</body>
+</html>
