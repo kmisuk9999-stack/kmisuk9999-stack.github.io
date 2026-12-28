@@ -2,6 +2,7 @@
   "name": "회차지기 — 수강권·출결·환불·정산 로컬 장부",
   "short_name": "회차지기",
   "description": "1인 필라테스·PT·요가 강사의 수강권·출결·환불·정산 장부. 모든 기록은 브라우저에만 저장됩니다.",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -10,5 +11,19 @@
   "lang": "ko",
   "icons": [
     { "src": "./assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "protocol_handlers": [
+    { "protocol": "web+hoecha", "url": "./?link=%s" }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  },
+  "shortcuts": [
+    { "name": "출결 기록", "short_name": "출결", "url": "./#/attendance" },
+    { "name": "수강권", "short_name": "수강권", "url": "./#/passes" },
+    { "name": "환불 계산", "short_name": "환불", "url": "./#/refund" },
+    { "name": "월 정산 리포트", "short_name": "리포트", "url": "./#/reports" }
   ]
 }

@@ -25,13 +25,15 @@
     alert: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>',
     wallet: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="17" height="13" rx="3"/><path d="M3.5 10h17M15.5 14.2h2"/></svg>',
     crown: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h16M4 8l4 4 4-6 4 6 4-4v8H4z"/></svg>',
-    spark: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>'
+    spark: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>',
+    share: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>'
   };
 
   /* ---------- 상태 ---------- */
   var state;
   var ui = {
     route: 'home',
+    openMemberId: null, deepPass: null,
     memberFilter: 'all', memberQuery: '',
     passFilter: 'all',
     attDate: HC.today(), attQuery: '', attSel: null, attStatus: 'present', attMonth: HC.monthOf(HC.today()),
@@ -164,10 +166,12 @@
     });
   }
 
+  var BASE_TITLE = '회차지기 | 1인 필라테스·PT 강사의 수강권·출결·환불·정산 장부';
   function setTitle() {
     var m = PAGE_META[ui.route] || PAGE_META.home;
     document.getElementById('pg-title').textContent = m[0];
     document.getElementById('pg-sub').textContent = m[1];
+    document.title = ui.route === 'home' ? BASE_TITLE : (m[0] + ' · 회차지기 — 수강권·출결·환불·정산 로컬 장부');
   }
 
   /* =========================================================
@@ -386,7 +390,7 @@
 
     html += '<div class="pass-list">' + list.map(function (x) {
       var p = x.p, st = x.st, m = x.m;
-      return '<article class="pass-row">' +
+      return '<article class="pass-row' + (ui.deepPass === p.id ? ' deep-focus' : '') + '" data-pass-row="' + esc(p.id) + '">' +
         '<div class="pass-main">' +
         '<div class="pass-title"><span class="who">' + esc(m.name) + '</span><span class="what">' + esc(p.title) + '</span><span class="pill neutral">' + HC.kindLabel(p.kind) + '</span>' + statusPill(st.status) + (st.unpaid > 0 && !p.closed ? '<span class="pill danger">미수 ' + HC.won(st.unpaid) + '</span>' : '') + '</div>' +
         '<div class="pass-meta"><span>' + passRemainText(p, st) + '</span><span>' + (p.kind === 'period' ? '이용 ' + st.elapsed + '일 / ' + st.contractDays + '일' : '총 ' + p.totalCount + '회') + '</span><span>만료 <b>' + HC.fmtDate(st.expiry) + '</b>' + (st.daysLeft >= 0 ? ' (D-' + st.daysLeft + ')' : ' (지남)') + '</span><span>시작 <b>' + HC.fmtDate(p.start) + '</b></span>' + (p.holdDays ? '<span>홀딩 <b>' + p.holdDays + '일</b></span>' : '') + '</div>' +
@@ -852,6 +856,7 @@
   function closeModal() {
     document.getElementById('modal-root').innerHTML = '';
     modalStack = [];
+    ui.openMemberId = null;
   }
   function openConfirm(opts) {
     openModal({
@@ -905,6 +910,7 @@
   /* 회원 상세 */
   function openMember(id) {
     var m = memberById(id); if (!m) return;
+    ui.openMemberId = id;
     var c = ctx();
     var mp = state.passes.filter(function (p) { return p.memberId === id; }).map(function (p) { return { p: p, st: HC.passStat(p, c) }; });
     mp.sort(function (a, b) { return (a.p.closed ? 1 : 0) - (b.p.closed ? 0 : 1); });
@@ -927,6 +933,7 @@
       '<div class="sub-head">최근 출석</div>' + (sess.length ? '<div class="rule-note">' + sess.map(function (s) { var p = passById(s.passId); return HC.fmtDate(s.date, 'md') + ' · ' + HC.sessionLabel(s.status) + (s.deduct ? '(−' + s.deduct + ')' : '') + ' · ' + esc(p ? p.title : '') + (s.memo ? ' · ' + esc(s.memo) : ''); }).join('<br/>') + '</div>' : '<p class="rule-note">출석 기록이 없습니다.</p>');
     var foot = '<button class="btn danger" type="button" data-act="del-member" data-id="' + esc(m.id) + '">' + IC.trash + ' 삭제</button><span style="flex:1"></span>' +
       '<button class="btn" type="button" data-act="copy-notice" data-id="' + esc(m.id) + '">' + IC.copy + ' 카톡 문구 복사</button>' +
+      '<button class="btn" type="button" data-act="share-member" data-id="' + esc(m.id) + '">' + IC.share + ' 공유</button>' +
       '<button class="btn" type="button" data-act="print-notice" data-id="' + esc(m.id) + '">' + IC.print + ' 안내문 인쇄</button>' +
       '<button class="btn" type="button" data-act="edit-member" data-id="' + esc(m.id) + '">' + IC.edit + ' 수정</button>' +
       '<button class="btn primary" type="button" data-act="add-pass-for" data-id="' + esc(m.id) + '">' + IC.plus + ' 수강권 발급</button>';
@@ -1269,6 +1276,7 @@
     save();
     document.getElementById('onboard-root').innerHTML = '';
     render();
+    if (pendingDeep) { var pp = pendingDeep; pendingDeep = null; applyDeepLink(pp); }
     toast(onb.choice === 'sample' ? '샘플 자료를 불러왔습니다. 자유롭게 눌러 보세요.' : '빈 장부를 열었습니다. 첫 회원을 등록해 보세요.');
   }
 
@@ -1348,6 +1356,7 @@
         if (!isPro() && ownCount('members') >= HC.LIMITS.members) { paywall('무료판은 새 회원을 3명까지 등록할 수 있어요.'); break; }
         openMemberForm(null); break;
       case 'open-member': openMember(id); break;
+      case 'share-member': shareUrl(buildDeepLink(), '회차지기 · 회원 상세', '회차지기 — 회원 상세 화면'); break;
       case 'edit-member': openMemberForm(id); break;
       case 'del-member': {
         var mm = memberById(id); if (!mm) break;
@@ -1546,33 +1555,179 @@
     if (tb) tb.classList.toggle('scrolled', window.scrollY > 4);
   }, { passive: true });
 
+  /* ---------- 딥링크 · 공유 ----------
+   * 화면 주소는 해시 라우트다: #/<route>?<param>=<value>
+   *   #/members?member=<id>          회원 상세
+   *   #/passes?pass=<id>             수강권 강조
+   *   #/attendance?pass=<id>&date=YYYY-MM-DD
+   *   #/refund?pass=<id>&reason=member|studio|misdescribed&started=0|1&used=N&days=N
+   *   #/reports?month=YYYY-MM&kind=monthly|attendance
+   */
+  var pendingDeep = null;
+
+  function parseHash() {
+    var raw = (location.hash || '#/home').replace(/^#\/?/, '');
+    var qi = raw.indexOf('?');
+    var path = qi >= 0 ? raw.slice(0, qi) : raw;
+    var query = qi >= 0 ? raw.slice(qi + 1) : '';
+    var r = path.split('/')[0] || 'home';
+    if (!PAGE_META[r]) r = 'home';
+    var params = {};
+    query.split('&').forEach(function (pair) {
+      if (!pair) return;
+      var i = pair.indexOf('=');
+      var k = i >= 0 ? pair.slice(0, i) : pair;
+      var v = i >= 0 ? pair.slice(i + 1) : '';
+      try { k = decodeURIComponent(k); v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (e) {}
+      params[k] = v;
+    });
+    return { route: r, params: params };
+  }
+
+  function applyDeepLink(p) {
+    if (!p) return;
+    var needRender = false;
+    if (ui.route === 'members' && p.member) {
+      if (memberById(p.member)) openMember(p.member);
+      else toast('이 링크의 회원을 이 브라우저 장부에서 찾지 못했어요.', true);
+    }
+    if (ui.route === 'passes' && p.pass) {
+      if (passById(p.pass)) { ui.deepPass = p.pass; needRender = true; }
+      else toast('이 링크의 수강권을 이 브라우저 장부에서 찾지 못했어요.', true);
+    }
+    if (ui.route === 'attendance') {
+      if (p.pass) {
+        if (passById(p.pass)) { ui.attSel = p.pass; needRender = true; }
+        else toast('이 링크의 수강권을 이 브라우저 장부에서 찾지 못했어요.', true);
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(p.date || '')) { ui.attDate = p.date; ui.attMonth = p.date.slice(0, 7); needRender = true; }
+    }
+    if (ui.route === 'refund') {
+      if (p.pass && passById(p.pass)) {
+        ui.refundPass = p.pass; ui.refundUsed = null; ui.refundDays = null; ui.refundStarted = null; ui.refundReason = 'member'; needRender = true;
+      }
+      if (p.reason === 'member' || p.reason === 'studio' || p.reason === 'misdescribed') { ui.refundReason = p.reason; needRender = true; }
+      if (p.started === '0' || p.started === '1') { ui.refundStarted = p.started === '1'; needRender = true; }
+      if (p.used != null && /^\d+$/.test(p.used)) { ui.refundUsed = Number(p.used); needRender = true; }
+      if (p.days != null && /^\d+$/.test(p.days)) { ui.refundDays = Number(p.days); needRender = true; }
+    }
+    if (ui.route === 'reports') {
+      if (/^\d{4}-\d{2}$/.test(p.month || '')) { ui.reportMonth = p.month; needRender = true; }
+      if (p.kind === 'monthly' || p.kind === 'attendance') { ui.reportKind = p.kind; needRender = true; }
+    }
+    if (needRender) render();
+    if (ui.route === 'passes' && ui.deepPass) {
+      var rows = document.querySelectorAll('[data-pass-row]');
+      for (var i = 0; i < rows.length; i++) {
+        if (rows[i].getAttribute('data-pass-row') === ui.deepPass) {
+          rows[i].classList.add('deep-focus');
+          if (rows[i].scrollIntoView) rows[i].scrollIntoView({ block: 'center' });
+          break;
+        }
+      }
+    }
+  }
+
+  function buildDeepLink() {
+    var base = location.origin + location.pathname;
+    var parts = [];
+    function add(k, v) { if (v != null && v !== '') parts.push(k + '=' + encodeURIComponent(v)); }
+    if (ui.route === 'members' && ui.openMemberId) add('member', ui.openMemberId);
+    if (ui.route === 'passes' && ui.deepPass) add('pass', ui.deepPass);
+    if (ui.route === 'attendance') {
+      if (ui.attSel) add('pass', ui.attSel);
+      if (ui.attDate && ui.attDate !== today()) add('date', ui.attDate);
+    }
+    if (ui.route === 'refund') {
+      if (ui.refundPass) add('pass', ui.refundPass);
+      if (ui.refundReason && ui.refundReason !== 'member') add('reason', ui.refundReason);
+      if (ui.refundStarted != null) add('started', ui.refundStarted ? '1' : '0');
+      if (ui.refundUsed != null) add('used', ui.refundUsed);
+      if (ui.refundDays != null) add('days', ui.refundDays);
+    }
+    if (ui.route === 'reports') {
+      if (ui.reportMonth) add('month', ui.reportMonth);
+      if (ui.reportKind && ui.reportKind !== 'monthly') add('kind', ui.reportKind);
+    }
+    return base + '#/' + ui.route + (parts.length ? '?' + parts.join('&') : '');
+  }
+
+  function shareUrl(url, title, text) {
+    if (navigator.share) {
+      navigator.share({ title: title, text: text, url: url }).then(function () {}).catch(function (err) {
+        if (err && err.name === 'AbortError') return;
+        copyText(url, '이 화면 링크를 복사했습니다.');
+      });
+      return;
+    }
+    copyText(url, '이 화면 링크를 복사했습니다.');
+  }
+  function shareCurrent() {
+    var meta = PAGE_META[ui.route] || PAGE_META.home;
+    shareUrl(buildDeepLink(), '회차지기 · ' + meta[0], '회차지기 — ' + meta[0] + ' 화면 (수강권·출결·환불·정산 로컬 장부)');
+  }
+
+  /* 프로토콜 핸들러(web+hoecha://…)·공유 대상(?url=…)으로 들어온 링크를 해시 라우트로 바꾼다. */
+  function incomingHash() {
+    var sp;
+    try { sp = new URLSearchParams(location.search); } catch (e) { return null; }
+    var raw = sp.get('link') || sp.get('url') || '';
+    if (!raw) {
+      var text = sp.get('text') || '';
+      var tm = text.match(/https?:\/\/[^\s]+/);
+      if (tm) raw = tm[0];
+    }
+    if (!raw) return null;
+    var s = raw.replace(/^web[\s+]+hoecha:/i, 'web+hoecha:');
+    var proto = s.match(/^web\+hoecha:\/*(.*)$/i);
+    if (proto) {
+      var rest = proto[1].replace(/^\/+/, '');
+      return rest ? '#/' + rest : '#/home';
+    }
+    var hi = s.indexOf('#/');
+    if (hi >= 0 && (/kmisuk9999-stack\.github\.io\/hoecha\//i.test(s) || hi === 0)) return s.slice(hi);
+    return null;
+  }
+
   /* 라우팅 */
   function onHashChange() {
-    var r = (location.hash || '#/home').replace(/^#\/?/, '').split('/')[0] || 'home';
-    if (!PAGE_META[r]) r = 'home';
+    var parsed = parseHash();
+    var r = parsed.route;
     var changed = r !== ui.route;
     ui.route = r;
+    ui.deepPass = null;
     closeSidebar(); closeModal();
     render();
+    applyDeepLink(parsed.params);
     if (changed) window.scrollTo({ top: 0 });
   }
   window.addEventListener('hashchange', onHashChange);
 
   /* 초기화 */
   function init() {
+    var inc = incomingHash();
+    if (inc) {
+      try { history.replaceState(null, '', location.pathname + inc); } catch (e) { location.hash = inc.slice(1); }
+    }
     state = load();
     var fresh = !state;
     if (fresh) state = HC.emptyState();
     /* 첫 화면: 해시 */
-    var r = (location.hash || '#/home').replace(/^#\/?/, '').split('/')[0] || 'home';
-    ui.route = PAGE_META[r] ? r : 'home';
+    var parsed0 = parseHash();
+    ui.route = parsed0.route;
     document.getElementById('menu-btn').addEventListener('click', openSidebar);
     document.getElementById('sidebar-close').addEventListener('click', closeSidebar);
     document.getElementById('scrim').addEventListener('click', closeSidebar);
+    document.getElementById('share-btn').addEventListener('click', shareCurrent);
     document.getElementById('license-btn').addEventListener('click', function () { go('data'); setTimeout(openLicense, 60); });
     document.getElementById('plan-card').addEventListener('click', function () { go('data'); setTimeout(function () { if (!isPro()) openLicense(); }, 60); });
     render();
-    if (fresh || state.meta.firstRun) showOnboarding();
+    if (fresh || state.meta.firstRun) {
+      pendingDeep = parsed0.params;
+      showOnboarding();
+    } else {
+      applyDeepLink(parsed0.params);
+    }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function () {}); });
     }
@@ -1585,6 +1740,8 @@
     route: function () { return ui.route; },
     ui: ui,
     currentRefund: currentRefund,
-    buildReportDoc: function (k) { return buildReportDoc(k || ui.reportKind); }
+    buildReportDoc: function (k) { return buildReportDoc(k || ui.reportKind); },
+    deepLink: buildDeepLink,
+    parseHash: parseHash
   };
 })();
